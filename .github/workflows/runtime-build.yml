@@ -45,13 +45,20 @@ jobs:
       
       - name: Install Conan
         run: |
-          pip install conan==2.6.0
+          pip install --upgrade "conan>=2.15.0"
           pip install cmake==3.30.3
-          conan remote add sunnycase https://conan.sunnycase.moe --index 0
+          # conan remote add sunnycase https://conan.sunnycase.moe --index 0
+
+      - name: Diagnose Conan remotes
+        run: |
+          conan --version
+          git clone https://github.com/kendryte/OrtKI.git
+          conan create ./OrtKI  --version=0.0.4 --build=missing -pr:a=toolchains/${{matrix.config.name}}.profile.jinja
 
       - name: Configure
         shell: bash
         run: |
+          conan profile update conf.tools.microsoft.msbuild:vs_version=17 default
           conan install . --build=missing -s build_type=${{matrix.config.buildType}} -pr:a=toolchains/${{matrix.config.name}}.profile.jinja -o "&:runtime=True" -o "&:python=True" -o "&:tests=True" 
           cmake --preset conan-runtime-release
 
@@ -112,19 +119,33 @@ jobs:
           sudo cp -r $GITHUB_WORKSPACE/${{matrix.config.toolchain_file}}/sysroot/lib/* /lib/
           sudo cp -r $GITHUB_WORKSPACE/${{matrix.config.toolchain_file}}/sysroot/lib64/lp64d/* /lib/
 
-          wget https://dav.sunnycase.moe/d/ci/nncase/${{matrix.config.qemu}}.tgz -O qemu.tgz
-          sudo tar xf qemu.tgz -C /usr/local/bin
+          sudo apt update && sudo apt install -y cmake ninja-build pkg-config libglib2.0-dev libpixman-1-dev zlib1g-dev
+          # wget https://dav.sunnycase.moe/d/ci/nncase/${{matrix.config.qemu}}.tgz -O qemu.tgz
+          # sudo tar xf qemu.tgz -C /usr/local/bin
+          git clone https://github.com/qemu/qemu
+          cd qemu
+          git checkout v5.0.0
+          ./configure --target-list=riscv64-softmmu --prefix=$INSTALL_DIR --disable-werror
+          make -j $(nproc)
+          sudo make install
           echo "TESTS_EXECUTABLE_LOADER=${{matrix.config.qemu}}" >> $GITHUB_ENV
           echo "TESTS_EXECUTABLE_LOADER_ARGUMENTS=${{matrix.config.loader_args}};$GITHUB_WORKSPACE/${{matrix.config.toolchain_file}}/sysroot" >> $GITHUB_ENV
 
       - name: Install Conan
         run: |
-          pip install conan==2.6.0
+          pip install --upgrade "conan>=2.15.0"
           pip install cmake==3.30.3
-          conan remote add sunnycase https://conan.sunnycase.moe --index 0
+          # conan remote add sunnycase https://conan.sunnycase.moe --index 0
+
+      - name: Diagnose Conan remotes
+        run: |
+          conan --version
+          git clone https://github.com/kendryte/OrtKI.git
+          conan create ./OrtKI  --version=0.0.4 --build=missing -pr:a=toolchains/${{matrix.config.name}}.profile.jinja
 
       - name: Configure
         run: |
+          conan profile update conf.tools.microsoft.msbuild:vs_version=17 default
           conan install . --build=missing -s build_type=${{matrix.config.buildType}} -pr:h=toolchains/${{matrix.config.name}}.profile.jinja -pr:b=toolchains/x86_64-linux.profile.jinja -o "&:runtime=True" -o "&:python=True" -o "&:tests=True" 
           cmake --preset conan-runtime-release
 

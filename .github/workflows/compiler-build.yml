@@ -45,14 +45,21 @@ jobs:
       - name: Install Conan
         shell: bash
         run: |
-          pip install conan==2.6.0
-          conan remote add sunnycase https://conan.sunnycase.moe --index 0
+          pip install --upgrade "conan>=2.15.0"
+          # conan remote add sunnycase https://conan.sunnycase.moe --index 0
+
+      - name: Diagnose Conan remotes
+        run: |
+          conan --version
+          git clone https://github.com/kendryte/OrtKI.git
+          conan create ./OrtKI  --version=0.0.4 --build=missing -pr:a=toolchains/${{matrix.config.name}}.profile.jinja
 
       - name: Configure
         shell: bash
         run: |
-          conan install . --build=missing -s build_type=${{matrix.config.buildType}} -pr:a=toolchains/${{matrix.config.name}}.profile.jinja -o "&:runtime=False" -o "&:python=True" -o "&:tests=False" 
-          cmake --preset conan-release
+          conan profile update conf.tools.microsoft.msbuild:vs_version=17 default
+          conan install . --build=missing -s build_type=${{matrix.config.buildType}} -pr:a=toolchains/${{matrix.config.name}}.profile.jinja -o "&:runtime=True" -o "&:python=True" -o "&:tests=False" 
+          cmake --preset conan-runtime-release
           
       - name: Build & Install
         run: |

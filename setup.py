@@ -239,7 +239,7 @@ class BuildCMakeExt(build_ext):
             "build_type=" + build_type, f"-pr:a={host_toolchain_path}",
             "-o", "&:runtime=False", "-o", "&:python=True", "-o", "&:tests=False", "-o", f"&:python_root={os.path.dirname(sys.executable)}",
             "-c", f"tools.cmake.cmake_layout:build_folder={self.build_temp}"])
-        self.spawn(["cmake", "-B", build_dir, "-S", ext.sourcedir, "--preset", "conan-release"])
+        self.spawn(["cmake", "-B", build_dir, "-S", ext.sourcedir, "--preset", "conan-runtime-release"])
         self.spawn(["cmake", "--build", build_dir])
         self.spawn(["cmake", "--install", build_dir, "--prefix", bin_dir])
 
